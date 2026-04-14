@@ -400,6 +400,17 @@ DEFINES	+= -DBUILD_ARCH='"$(ARCH)"'
 KVM_INCLUDE := include
 CFLAGS	+= $(CPPFLAGS) $(DEFINES) -I$(KVM_INCLUDE) -I$(ARCH_INCLUDE) -O2 -fno-strict-aliasing -g
 
+#
+# Optional debug path remap for remote/cross debugging.
+# Example:
+#   make DEBUG_PATH_MAP=1 DEBUG_PREFIX_FROM=$(CURDIR) DEBUG_PREFIX_TO=. lkvm-static
+#
+ifeq ($(DEBUG_PATH_MAP),1)
+DEBUG_PREFIX_FROM ?= $(CURDIR)
+DEBUG_PREFIX_TO ?= .
+CFLAGS	+= -fdebug-prefix-map=$(abspath $(DEBUG_PREFIX_FROM))=$(DEBUG_PREFIX_TO)
+endif
+
 WARNINGS += -Wall
 WARNINGS += -Wformat=2
 WARNINGS += -Winit-self
@@ -423,6 +434,10 @@ ifneq ($(WERROR),0)
 endif
 
 all: $(PROGRAM) $(PROGRAM_ALIAS)
+
+lkvm-static-debug:
+	$(Q) $(MAKE) DEBUG_PATH_MAP=1 DEBUG_PREFIX_FROM=$(CURDIR) DEBUG_PREFIX_TO=. lkvm-static
+.PHONY: lkvm-static-debug
 
 # CFLAGS used when building objects
 # This is intentionally not assigned using :=
